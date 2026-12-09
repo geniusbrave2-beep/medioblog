@@ -28,9 +28,7 @@ Commit and push to `main`. Cloudflare publishes it in about a minute. Add `draft
 
 ## Cloudflare settings
 
-Workers ("Create an app" > Import a repository): build command `node build.js`, deploy command `npx wrangler deploy` (uses `wrangler.jsonc`).
-
-Pages (legacy workflow):
+Hosted on Cloudflare Pages (https://medioblog.pages.dev):
 
 - Framework preset: None
 - Build command: `node build.js`
