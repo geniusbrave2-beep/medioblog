@@ -1,7 +1,7 @@
 // MedioBlog static site builder. No dependencies: `node build.js` -> dist/
 // Each post is a Markdown file in posts/ named YYYY-MM-DD-slug.md with front matter.
 const fs = require('fs'), path = require('path');
-const SITE = { name: 'MedioBlog', url: process.env.SITE_URL || '', desc: "Le quotidien, une page à la fois. Le carnet de bord de MedioBlog." };
+const SITE = { name: 'MedioBlog', url: process.env.SITE_URL || 'https://medioblog.geniusbrave2.workers.dev', desc: "Le quotidien, une page à la fois. Le carnet de bord de MedioBlog." };
 const OUT = path.join(__dirname, 'dist');
 
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
