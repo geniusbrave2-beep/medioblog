@@ -26,7 +26,11 @@ Le récit de la journée. Une ligne vide entre les paragraphes.
 
 Commit and push to `main`. Cloudflare publishes it in about a minute. Add `draft: true` to keep a post unpublished.
 
-## Cloudflare Pages settings
+## Cloudflare settings
+
+Workers ("Create an app" > Import a repository): build command `node build.js`, deploy command `npx wrangler deploy` (uses `wrangler.jsonc`).
+
+Pages (legacy workflow):
 
 - Framework preset: None
 - Build command: `node build.js`
