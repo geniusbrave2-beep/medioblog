@@ -2,6 +2,7 @@
 title: Bienvenue sur MedioBlog
 date: 2026-12-09
 mood: Motivé
+author: Yves · MedioBlog
 tags: [medioblog, nouveau départ]
 ---
 Aujourd'hui, je lance **MedioBlog**. L'idée est simple : chaque jour, noter ce qui s'est passé.

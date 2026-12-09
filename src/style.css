@@ -80,5 +80,6 @@ article.full .body blockquote{margin:0 0 1.1em;padding-left:16px;border-left:3px
 article.full .body img{max-width:100%;border-radius:12px}
 article.full .body a,footer a,.empty a{color:var(--blueD)}
 .post[hidden]{display:none}
+.byline{color:var(--mute);font-weight:600;margin:-4px 0 22px}.rights{font-size:13px;color:var(--mute);margin-top:28px}
 @media(max-width:700px){.hero{grid-template-columns:minmax(0,1fr)}.post{grid-template-columns:62px minmax(0,1fr);gap:14px;padding:16px}.date b{font-size:30px}.date{padding-right:10px}.post h2{font-size:20px}.two{grid-template-columns:minmax(0,1fr)}}
 @media(prefers-reduced-motion:reduce){.post{transition:none}}

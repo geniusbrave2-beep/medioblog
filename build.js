@@ -1,7 +1,7 @@
 // MedioBlog static site builder. No dependencies: `node build.js` -> dist/
 // Each post is a Markdown file in posts/ named YYYY-MM-DD-slug.md with front matter.
 const fs = require('fs'), path = require('path');
-const SITE = { name: 'MedioBlog', url: process.env.SITE_URL || 'https://medioblog.pages.dev', desc: "Le quotidien, une page à la fois. Le carnet de bord de MedioBlog." };
+const SITE = { name: 'MedioBlog', author: 'Yves · MedioBlog', year: new Date().getFullYear(), url: process.env.SITE_URL || 'https://medioblog.pages.dev', desc: "Le quotidien, une page à la fois. Le carnet de bord de MedioBlog." };
 const OUT = path.join(__dirname, 'dist');
 
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -47,13 +47,14 @@ const posts = fs.readdirSync(path.join(__dirname, 'posts')).filter(f => /^\d{4}-
   const date = meta.date || f.slice(0, 10);
   const slug = f.replace(/\.md$/, '');
   const tags = Array.isArray(meta.tags) ? meta.tags : (meta.tags ? String(meta.tags).split(',').map(t => t.trim()) : []);
-  return { slug, date, title: meta.title || slug, mood: meta.mood || '', tags: tags.map(t => t.toLowerCase()), html: markdown(body), excerpt: plain(body).slice(0, 220), draft: meta.draft === 'true' };
+  return { slug, date, title: meta.title || slug, author: meta.author || SITE.author, mood: meta.mood || '', tags: tags.map(t => t.toLowerCase()), html: markdown(body), excerpt: plain(body).slice(0, 220), draft: meta.draft === 'true' };
 }).filter(p => !p.draft).sort((a, b) => b.date.localeCompare(a.date) || b.slug.localeCompare(a.slug));
 
 const css = fs.readFileSync(path.join(__dirname, 'src', 'style.css'), 'utf8');
 const page = ({ title, desc, body, canonical }) => `<!DOCTYPE html>
 <html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>${esc(title)}</title><meta name="description" content="${esc(desc)}">
+<meta name="author" content="${esc(SITE.author)}"><meta name="copyright" content="© ${SITE.year} MedioBlog">
 <meta property="og:title" content="${esc(title)}"><meta property="og:description" content="${esc(desc)}"><meta property="og:type" content="website">
 ${SITE.url && canonical ? `<link rel="canonical" href="${esc(SITE.url + canonical)}">` : ''}
 <link rel="alternate" type="application/rss+xml" title="${SITE.name}" href="/feed.xml">
@@ -61,7 +62,7 @@ ${SITE.url && canonical ? `<link rel="canonical" href="${esc(SITE.url + canonica
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <style>${css}</style></head><body>${body}
-<footer>MedioBlog · un post par jour · <a href="/feed.xml">RSS</a></footer></body></html>`;
+<footer>© ${SITE.year} MedioBlog. Tous droits réservés. · Écrit par Yves · <a href="/feed.xml">RSS</a></footer></body></html>`;
 
 const today = new Date(); const pad = n => String(n).padStart(2, '0');
 const tagsHtml = p => p.tags.map(t => `<span class="tag">#${esc(t)}</span>`).join('');
@@ -112,7 +113,8 @@ posts.forEach((p, i) => {
     body: `<header class="band slim"><div class="wrap top"><a class="logo" href="/">Medio<b>Blog</b></a></div></header>
 <main class="band"><article class="full"><a class="back" href="/">← Tous les posts</a>
 <div class="meta first"><span class="cap">${esc(fr(p.date, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }))}</span>${p.mood ? `<span class="mood">· ${esc(p.mood)}</span>` : ''}</div>
-<h1>${esc(p.title)}</h1><div class="body">${p.html}</div><div class="meta">${tagsHtml(p)}</div>
+<h1>${esc(p.title)}</h1><div class="byline">Par ${esc(p.author)}</div><div class="body">${p.html}</div>
+<p class="rights">© ${p.date.slice(0, 4)} MedioBlog. Tous droits réservés. Reproduction interdite sans autorisation.</p><div class="meta">${tagsHtml(p)}</div>
 <nav class="nav2">${older ? `<a href="/posts/${older.slug}/">← ${esc(older.title)}</a>` : '<span></span>'}${newer ? `<a class="r" href="/posts/${newer.slug}/">${esc(newer.title)} →</a>` : ''}</nav>
 </article></main>`
   });
@@ -124,7 +126,7 @@ fs.writeFileSync(path.join(OUT, '404.html'), page({ title: `Page introuvable · 
 
 const rssDate = s => parseDate(s).toUTCString();
 fs.writeFileSync(path.join(OUT, 'feed.xml'), `<?xml version="1.0" encoding="UTF-8"?>
-<rss version="2.0"><channel><title>${SITE.name}</title><link>${esc(SITE.url || '/')}</link><description>${esc(SITE.desc)}</description><language>fr</language>
-${posts.slice(0, 30).map(p => `<item><title>${esc(p.title)}</title><link>${esc(SITE.url)}/posts/${p.slug}/</link><guid>${esc(SITE.url)}/posts/${p.slug}/</guid><pubDate>${rssDate(p.date)}</pubDate><description>${esc(p.excerpt)}</description></item>`).join('\n')}
+<rss version="2.0"><channel><title>${SITE.name}</title><link>${esc(SITE.url || '/')}</link><description>${esc(SITE.desc)}</description><language>fr</language><copyright>© ${SITE.year} MedioBlog</copyright>
+${posts.slice(0, 30).map(p => `<item><title>${esc(p.title)}</title><link>${esc(SITE.url)}/posts/${p.slug}/</link><guid>${esc(SITE.url)}/posts/${p.slug}/</guid><pubDate>${rssDate(p.date)}</pubDate><author>${esc(p.author)}</author><description>${esc(p.excerpt)}</description></item>`).join('\n')}
 </channel></rss>`);
 console.log(`Built ${posts.length} posts into dist/`);
