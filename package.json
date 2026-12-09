@@ -1,0 +1,7 @@
+{
+  "name": "medioblog",
+  "version": "1.0.0",
+  "private": true,
+  "description": "MedioBlog - le quotidien, une page à la fois",
+  "scripts": { "build": "node build.js" }
+}
