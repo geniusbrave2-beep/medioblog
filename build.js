@@ -1,6 +1,8 @@
 // MedioBlog static site builder. No dependencies: `node build.js` -> dist/
 // Each post is a Markdown file in posts/ named YYYY-MM-DD-slug.md with front matter.
 const fs = require('fs'), path = require('path');
+const scenes = require('./src/scenes.js');
+const CONFIG = JSON.parse(fs.readFileSync(path.join(__dirname, 'site.config.json'), 'utf8'));
 const SITE = { name: 'MedioBlog', author: 'Yves · MedioBlog', year: new Date().getFullYear(), url: process.env.SITE_URL || 'https://medioblog.pages.dev', desc: "Le quotidien, une page à la fois. Le carnet de bord de MedioBlog." };
 const OUT = path.join(__dirname, 'dist');
 
@@ -22,8 +24,10 @@ function frontMatter(src) {
   return { meta, body: m[2] };
 }
 
+// Espaces insécables de la ponctuation française, pour ne jamais commencer une ligne par « : »
+const typo = s => String(s).replace(/ ([:;!?»%])/g, '\u00a0$1').replace(/« /g, '«\u00a0');
 function inline(t) {
-  return esc(t)
+  return esc(typo(t))
     .replace(/!\[([^\]]*)\]\(([^)\s]+)\)/g, (_, a, u) => /^(https:\/\/|\/)/.test(u) ? `<img src="${u}" alt="${a}" loading="lazy">` : '')
     .replace(/\[([^\]]+)\]\(([^)\s]+)\)/g, (_, a, u) => /^(https?:\/\/|\/|#)/.test(u) ? `<a href="${u}">${a}</a>` : a)
     .replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>')
@@ -42,87 +46,139 @@ function markdown(src) {
 }
 const plain = s => s.replace(/[#*>\[\]!`_-]/g, '').replace(/\(([^)]*)\)/g, '').replace(/\s+/g, ' ').trim();
 
+const VIDEOS = path.join(__dirname, 'src', 'assets', 'videos');
+const hasVideo = n => fs.existsSync(path.join(VIDEOS, n + '.mp4'));
+const youtubeId = v => (String(v || '').match(/(?:v=|youtu\.be\/|shorts\/|embed\/|^)([\w-]{11})(?:$|[?&#])/) || [])[1] || '';
+const httpsUrl = u => /^(https:\/\/|\/)[^\s"']+$/.test(u || '') ? u : '';
+
 const posts = fs.readdirSync(path.join(__dirname, 'posts')).filter(f => /^\d{4}-\d{2}-\d{2}-.+\.md$/.test(f)).map(f => {
   const { meta, body } = frontMatter(fs.readFileSync(path.join(__dirname, 'posts', f), 'utf8'));
   const date = meta.date || f.slice(0, 10);
   const slug = f.replace(/\.md$/, '');
-  const tags = Array.isArray(meta.tags) ? meta.tags : (meta.tags ? String(meta.tags).split(',').map(t => t.trim()) : []);
-  return { slug, date, title: meta.title || slug, author: meta.author || SITE.author, mood: meta.mood || '', tags: tags.map(t => t.toLowerCase()), html: markdown(body), excerpt: plain(body).slice(0, 220), draft: meta.draft === 'true' };
+  const tags = [...new Set((Array.isArray(meta.tags) ? meta.tags : (meta.tags ? String(meta.tags).split(',').map(t => t.trim()) : [])).map(t => t.toLowerCase().replace(/\s+/g, '-')))];
+  const text = typo(plain(body));
+  return { slug, date, title: typo(meta.title || slug), author: meta.author || SITE.author, mood: meta.mood || '', tags, html: markdown(body), text,
+    excerpt: text.length > 220 ? text.slice(0, 220).replace(/\s+\S*$/, '') + '…' : text, minutes: Math.max(1, Math.round(text.split(' ').length / 200)),
+    cover: meta.cover || '', image: httpsUrl(meta.image), imageAlt: meta.image_alt || '', imageCredit: meta.image_credit || '',
+    youtube: youtubeId(meta.video), videoTitle: meta.video_title || '', clip: hasVideo(slug), draft: meta.draft === 'true' };
 }).filter(p => !p.draft).sort((a, b) => b.date.localeCompare(a.date) || b.slug.localeCompare(a.slug));
+// Une scène par post, en évitant de répéter celle des deux posts précédents.
+[...posts].reverse().reduce((recent, p) => { p.scene = scenes.pick(p, recent); return [p.scene, ...recent].slice(0, 2); }, []);
+
+// Habillage de Noël : actif entre season.from et season.to (MM-JJ), sans rien à retirer à la main.
+// Le site est reconstruit à chaque post du jour, donc la date de construction suffit.
+const now = process.env.BUILD_DATE || new Date().toISOString().slice(0, 10), md = now.slice(5);
+const NOEL = CONFIG.season.from > CONFIG.season.to ? md >= CONFIG.season.from || md <= CONFIG.season.to : md >= CONFIG.season.from && md <= CONFIG.season.to;
+const year = +now.slice(0, 4);
+
+const picture = (p, eager) => p.image ? `<img src="${esc(p.image)}" alt="${esc(p.imageAlt)}" ${eager ? 'fetchpriority="high"' : 'loading="lazy"'}>` : scenes.svg(p.scene, { noel: NOEL });
+const PLAY = '<span class="play" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M8 5.5v13l11-6.5z"/></svg></span>';
+
+// Publicités : rien ne s'affiche tant que ads.enabled est false. Ajouter ?pub à l'adresse montre les emplacements.
+const ad = where => {
+  const slot = CONFIG.ads.slots[where] || '';
+  if (CONFIG.ads.enabled && CONFIG.ads.client && slot) return `<aside class="ad on" aria-label="Publicité"><small>Publicité</small><ins class="adsbygoogle" style="display:block" data-ad-client="${esc(CONFIG.ads.client)}" data-ad-slot="${esc(slot)}" data-ad-format="auto" data-full-width-responsive="true"></ins><script>(adsbygoogle=window.adsbygoogle||[]).push({})</script></aside>`;
+  return `<aside class="ad" data-ad="${where}" aria-label="Publicité" hidden><small>Publicité</small><span>Emplacement réservé</span></aside>`;
+};
+
+const videos = [
+  ...(NOEL && hasVideo('noel') ? [{ src: '/videos/noel.mp4', poster: '/videos/noel.jpg', title: 'Joyeux Noël de la part de MedioBlog', note: 'Le mois de décembre en images', href: '' }] : []),
+  ...posts.filter(p => p.clip || p.youtube).slice(0, 6).map(p => p.clip
+    ? { src: `/videos/${p.slug}.mp4`, poster: `/videos/${p.slug}.jpg`, title: p.title, note: fr(p.date, { day: 'numeric', month: 'long' }), href: `/posts/${p.slug}/` }
+    : { yt: p.youtube, scene: p.scene, title: p.videoTitle || p.title, note: fr(p.date, { day: 'numeric', month: 'long' }), href: `/posts/${p.slug}/` })
+].slice(0, 4);
+const vAttrs = v => `data-video="${esc(v.src || '')}" data-yt="${esc(v.yt || '')}" data-title="${esc(v.title)}" data-href="${esc(v.href)}"`;
+const vThumb = v => v.poster ? `<img src="${esc(v.poster)}" alt="" loading="lazy" width="1280" height="720">` : scenes.svg(v.scene, { alt: false });
+const videoCard = v => `<button class="vid" type="button" ${vAttrs(v)}><span class="frame">${vThumb(v)}${PLAY}</span><strong>${esc(v.title)}</strong><small>${esc(v.note)}</small></button>`;
+const pop = videos[0];
 
 const css = fs.readFileSync(path.join(__dirname, 'src', 'style.css'), 'utf8');
-const page = ({ title, desc, body, canonical }) => `<!DOCTYPE html>
-<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+const js = fs.readFileSync(path.join(__dirname, 'src', 'site.js'), 'utf8');
+const AVENT = NOEL && posts.some(p => p.date >= `${year}-12-01` && p.date <= `${year}-12-24`);
+const masthead = `<header class="mast"><div class="wrap"><a class="logo" href="/">Medio<b>Blog</b></a><nav aria-label="Navigation principale">${AVENT ? '<a href="/#avent">Calendrier</a>' : ''}${videos.length ? '<a href="/#videos">Vidéos</a>' : ''}<a href="/#posts">Tous les posts</a></nav></div></header>`;
+const page = ({ title, desc, body, canonical, image = 'accueil', type = 'website' }) => `<!DOCTYPE html>
+<html lang="fr"${NOEL ? ' class="noel"' : ''}><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>${esc(title)}</title><meta name="description" content="${esc(desc)}">
 <meta name="author" content="${esc(SITE.author)}"><meta name="copyright" content="© ${SITE.year} MedioBlog">
-<meta property="og:title" content="${esc(title)}"><meta property="og:description" content="${esc(desc)}"><meta property="og:type" content="website">
+<meta property="og:title" content="${esc(title)}"><meta property="og:description" content="${esc(desc)}"><meta property="og:type" content="${type}">
+<meta property="og:image" content="${esc(/^https:/.test(image) ? image : `${SITE.url}/og/${image}.jpg`)}"><meta name="twitter:card" content="summary_large_image">
 ${SITE.url && canonical ? `<link rel="canonical" href="${esc(SITE.url + canonical)}">` : ''}
 <link rel="alternate" type="application/rss+xml" title="${SITE.name}" href="/feed.xml">
-<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%232340d8'/><text x='16' y='23' font-size='18' text-anchor='middle' fill='white' font-family='Georgia' font-weight='700'>M</text></svg>">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%23101a4f'/><text x='16' y='23' font-size='18' text-anchor='middle' fill='%23ffc24b' font-family='Georgia' font-weight='700'>M</text></svg>">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
-<style>${css}</style></head><body>${body}
-<footer>© ${SITE.year} MedioBlog. Tous droits réservés. · Écrit par Yves · <a href="/feed.xml">RSS</a></footer></body></html>`;
+${CONFIG.ads.enabled && CONFIG.ads.client ? `<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=${esc(CONFIG.ads.client)}" crossorigin="anonymous"></script>` : ''}
+<style>${css}</style></head><body>${masthead}
+${body}
+<footer><div class="wrap"><a class="logo" href="/">Medio<b>Blog</b></a><p>${NOEL ? 'Joyeuses fêtes à toi et aux tiens. ' : ''}Un post par jour, écrit par Yves.</p><p>© ${SITE.year} MedioBlog. Tous droits réservés. <a href="/feed.xml">RSS</a></p></div></footer>
+<dialog id="player" aria-label="Lecteur vidéo"><div class="screen"></div><div class="bar"><strong></strong><a class="btn" hidden>Lire le post</a><button class="btn ghost" type="button" data-close>Fermer</button></div></dialog>
+${pop ? `<aside class="pop" id="pop" hidden aria-label="Vidéo du moment"><button class="x" type="button" aria-label="Fermer la vidéo">×</button><button class="open" type="button" ${vAttrs(pop)}><span class="frame">${pop.src ? `<video muted loop playsinline preload="none" poster="${esc(pop.poster)}" data-src="${esc(pop.src)}"></video>` : vThumb(pop)}${PLAY}</span><strong>${esc(pop.title)}</strong></button></aside>` : ''}
+<script>${js}</script></body></html>`;
 
-const today = new Date(); const pad = n => String(n).padStart(2, '0');
-const tagsHtml = p => p.tags.map(t => `<span class="tag">#${esc(t)}</span>`).join('');
-const card = p => `<a class="post" href="/posts/${p.slug}/" data-tags="${esc(p.tags.join(' '))}" data-text="${esc((p.title + ' ' + p.excerpt + ' ' + p.tags.join(' ')).toLowerCase())}">
-<div class="date"><b>${parseDate(p.date).getUTCDate()}</b><small>${esc(fr(p.date, { month: 'short' }))}</small><small>${p.date.slice(0, 4)}</small></div>
-<div><h2>${esc(p.title)}</h2><p>${esc(p.excerpt)}</p><div class="meta">${p.mood ? `<span class="mood">${esc(p.mood)}</span>` : ''}${tagsHtml(p)}</div></div></a>`;
+const topTags = Object.entries(posts.flatMap(p => p.tags).reduce((n, t) => (n[t] = (n[t] || 0) + 1, n), {})).filter(([, n]) => n > 1).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).slice(0, 8).map(([t]) => t);
+const tagName = t => t.replace(/-/g, ' ').replace('e commerce', 'e-commerce').replace('bien être', 'bien-être').replace(/^ia$/, 'IA').replace('whatsapp', 'WhatsApp').replace('tiktok', 'TikTok');
+const when = p => `<span class="when">${esc(fr(p.date, { weekday: 'long', day: 'numeric', month: 'long' }))} · ${p.minutes} min</span>`;
+const card = p => `<a class="post" href="/posts/${p.slug}/" data-tags="${esc(p.tags.join(' '))}" data-text="${esc((p.title + ' ' + p.excerpt + ' ' + p.tags.map(tagName).join(' ')).toLowerCase())}"><span class="pic">${picture(p)}${p.clip || p.youtube ? '<span class="flag">Vidéo</span>' : ''}</span><span class="txt">${when(p)}<h3>${esc(p.title)}</h3><p>${esc(p.excerpt)}</p></span></a>`;
 
-const allTags = [...new Set(posts.flatMap(p => p.tags))].sort();
-const dates = JSON.stringify(posts.map(p => p.date));
+// Calendrier de l'avent : une case par jour, du premier post de décembre au 24. Chaque case ouvre le post du jour.
+const avent = () => {
+  const byDay = new Map(posts.filter(p => p.date.startsWith(`${year}-12-`)).map(p => [+p.date.slice(8), p]));
+  if (!AVENT) return '';
+  const first = Math.min(...byDay.keys());
+  let h = '';
+  for (let d = first; d <= 24; d++) {
+    const p = byDay.get(d);
+    h += p ? `<a class="door" href="/posts/${p.slug}/" title="${esc(p.title)}" aria-label="${d} décembre : ${esc(p.title)}">${p.image ? picture(p) : scenes.svg(p.scene, { alt: false })}<b>${d}</b></a>` : `<div class="door shut" aria-label="${d} décembre : à venir"><b>${d}</b></div>`;
+  }
+  return `<section class="avent" id="avent"><div class="wrap"><div class="sec"><h2>Le calendrier de l'avent</h2><p>Chaque jour ouvre une case, chaque case ouvre un post.</p></div><div class="doors">${h}</div></div></section>`;
+};
+
+const [lead, ...others] = posts, side = others.slice(0, 3);
 const home = page({
   title: `${SITE.name} · le quotidien, une page à la fois`, desc: SITE.desc, canonical: '/',
-  body: `<header class="band"><div class="wrap">
-<div class="top"><a class="logo" href="/">Medio<b>Blog</b></a><span class="count">${posts.length} post${posts.length > 1 ? 's' : ''}</span></div>
-<div class="hero"><div><h1>Le quotidien, une page à la fois.</h1>
-<p>Chaque jour, ce qui s'est passé : les petites victoires, les rencontres, les idées et les leçons. Le carnet de bord de MedioBlog.</p>
-${posts[0] ? `<a class="btn" href="/posts/${posts[0].slug}/">Lire le dernier post</a>` : ''}</div>
-<div class="cal" aria-label="Calendrier du jour"><div class="rings"><i></i><i></i></div><div class="sheet">
-<div class="mon" id="cMon"></div><div class="day" id="cDay"></div><div class="wd" id="cWd"></div><div class="week" id="week"></div></div></div>
-</div></div></header>
-<main class="band"><div class="wrap">
-<div class="tools"><input id="q" type="search" placeholder="Rechercher un post…" aria-label="Rechercher">
-<div class="chips"><button class="chip on" data-t="">Tous</button>${allTags.map(t => `<button class="chip" data-t="${esc(t)}">#${esc(t)}</button>`).join('')}</div></div>
-<div class="feed" id="feed">${posts.length ? posts.map(card).join('\n') : '<div class="empty">Aucun post pour l\'instant. Reviens bientôt.</div>'}</div>
-<div class="empty" id="none" hidden>Aucun post ne correspond à ta recherche.</div>
-</div></main>
-<script>{
-const dates=new Set(${dates}),t=new Date(),pad=n=>String(n).padStart(2,'0'),iso=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
-const $=s=>document.querySelector(s);
-$('#cMon').textContent=t.toLocaleDateString('fr-FR',{month:'long',year:'numeric'});$('#cDay').textContent=t.getDate();$('#cWd').textContent=t.toLocaleDateString('fr-FR',{weekday:'long'});
-const s=new Date(t);s.setDate(t.getDate()-((t.getDay()+6)%7));let h='';
-for(let i=0;i<7;i++){const d=new Date(s);d.setDate(s.getDate()+i);const k=iso(d);h+='<span class="'+(k===iso(t)?'today ':'')+(dates.has(k)?'has':'')+'">'+d.toLocaleDateString('fr-FR',{weekday:'narrow'})+'<b>'+d.getDate()+'</b></span>'}
-$('#week').innerHTML=h;
-let tag='';const cards=[...document.querySelectorAll('.post')];
-const apply=()=>{const q=$('#q').value.toLowerCase().trim();let n=0;cards.forEach(c=>{const ok=(!tag||c.dataset.tags.split(' ').includes(tag))&&(!q||c.dataset.text.includes(q));c.hidden=!ok;if(ok)n++});$('#none').hidden=n>0||!cards.length};
-$('#q').addEventListener('input',apply);
-document.querySelectorAll('.chip').forEach(b=>b.addEventListener('click',()=>{tag=b.dataset.t;document.querySelectorAll('.chip').forEach(x=>x.classList.toggle('on',x===b));apply()}));
-}</script>`
+  body: `<section class="hero">${scenes.hero(NOEL)}<div class="wrap"><div class="say"><h1>${NOEL ? 'Noël au quotidien, une page à la fois.' : 'Le quotidien, une page à la fois.'}</h1>
+<p>Les nouvelles qui comptent au Togo et en Afrique de l'Ouest, et une idée à essayer chaque jour pour ton activité.</p>
+<div class="acts">${lead ? `<a class="btn" href="/posts/${lead.slug}/">Lire le post du jour</a>` : ''}${NOEL ? '<span class="count" id="count" hidden></span>' : ''}</div></div></div></section>
+<main>${lead ? `<section class="top"><div class="wrap"><div class="sec"><h2>À la une</h2></div><div class="lead">
+<a class="big" href="/posts/${lead.slug}/"><span class="pic">${picture(lead, true)}</span><span class="txt">${when(lead)}<h3>${esc(lead.title)}</h3><p>${esc(lead.excerpt)}</p></span></a>
+<div class="side">${side.map(p => `<a href="/posts/${p.slug}/"><span class="pic">${picture(p)}</span><span class="txt">${when(p)}<h3>${esc(p.title)}</h3></span></a>`).join('')}</div></div></div></section>` : ''}
+<div class="wrap">${ad('accueil')}</div>
+${videos.length ? `<section class="videos" id="videos"><div class="wrap"><div class="sec"><h2>En vidéo</h2><p>L'essentiel d'un post en moins de vingt secondes.</p></div><div class="reel">${videos.map(videoCard).join('')}</div></div></section>` : ''}
+${avent()}
+<section id="posts"><div class="wrap"><div class="sec"><h2>Tous les posts</h2></div>
+<div class="tools"><input id="q" type="search" placeholder="Rechercher un post" aria-label="Rechercher un post">
+<div class="chips"><button class="chip on" type="button" aria-pressed="true" data-t="">Tous</button>${topTags.map(t => `<button class="chip" type="button" aria-pressed="false" data-t="${esc(t)}">${esc(tagName(t))}</button>`).join('')}</div></div>
+<div class="feed" id="feed">${posts.length ? posts.map((p, i) => card(p) + (i === 5 ? ad('liste') : '')).join('\n') : '<div class="empty">Aucun post pour l\'instant. Reviens bientôt.</div>'}</div>
+<div class="empty" id="none" hidden>Aucun post ne correspond. Essaie un autre mot ou choisis « Tous ».</div></div></section></main>`
 });
 
 fs.rmSync(OUT, { recursive: true, force: true });
 fs.mkdirSync(path.join(OUT, 'posts'), { recursive: true });
+fs.cpSync(path.join(__dirname, 'src', 'assets'), OUT, { recursive: true });
 fs.writeFileSync(path.join(OUT, 'index.html'), home);
 
+// Place la publicité de l'article avant la deuxième grande partie du texte.
+const withAd = html => { const i = html.indexOf('<h2>', html.indexOf('<h2>') + 4); return i > 0 ? html.slice(0, i) + ad('article') + html.slice(i) : html; };
 posts.forEach((p, i) => {
   const newer = posts[i - 1], older = posts[i + 1];
+  const near = posts.filter(o => o !== p).map(o => [o.tags.filter(t => p.tags.includes(t)).length, o]).sort((a, b) => b[0] - a[0] || b[1].date.localeCompare(a[1].date)).slice(0, 3).map(x => x[1]);
+  const v = p.clip ? { src: `/videos/${p.slug}.mp4`, poster: `/videos/${p.slug}.jpg`, title: p.title, note: "L'essentiel en vidéo", href: '' } : p.youtube ? { yt: p.youtube, scene: p.scene, title: p.videoTitle || p.title, note: 'Voir la vidéo', href: '' } : null;
   const html = page({
-    title: `${p.title} · ${SITE.name}`, desc: p.excerpt, canonical: `/posts/${p.slug}/`,
-    body: `<header class="band slim"><div class="wrap top"><a class="logo" href="/">Medio<b>Blog</b></a></div></header>
-<main class="band"><article class="full"><a class="back" href="/">← Tous les posts</a>
-<div class="meta first"><span class="cap">${esc(fr(p.date, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }))}</span>${p.mood ? `<span class="mood">· ${esc(p.mood)}</span>` : ''}</div>
-<h1>${esc(p.title)}</h1><div class="byline">Par ${esc(p.author)}</div><div class="body">${p.html}</div>
-<p class="rights">© ${p.date.slice(0, 4)} MedioBlog. Tous droits réservés. Reproduction interdite sans autorisation.</p><div class="meta">${tagsHtml(p)}</div>
-<nav class="nav2">${older ? `<a href="/posts/${older.slug}/">← ${esc(older.title)}</a>` : '<span></span>'}${newer ? `<a class="r" href="/posts/${newer.slug}/">${esc(newer.title)} →</a>` : ''}</nav>
-</article></main>`
+    title: `${p.title} · ${SITE.name}`, desc: p.excerpt, canonical: `/posts/${p.slug}/`, image: /^https:/.test(p.image) ? p.image : p.scene, type: 'article',
+    body: `<main><article class="full"><div class="intro"><a class="back" href="/#posts">← Tous les posts</a>${when(p)}<h1>${esc(p.title)}</h1><div class="byline">Par ${esc(p.author)}${p.mood ? ` · Humeur : ${esc(p.mood.toLowerCase())}` : ''}</div></div>
+<figure class="cover">${picture(p, true)}${p.image && p.imageCredit ? `<figcaption>Photo : ${esc(p.imageCredit)}</figcaption>` : ''}</figure>
+<div class="body">${v ? videoCard(v).replace('class="vid"', 'class="vid inline"') : ''}${withAd(p.html)}</div>
+<div class="end"><div class="meta">${p.tags.map(t => `<span class="tag">${esc(tagName(t))}</span>`).join('')}</div>
+<p class="rights">© ${p.date.slice(0, 4)} MedioBlog. Tous droits réservés. Reproduction interdite sans autorisation.</p>
+<nav class="nav2" aria-label="Posts voisins">${older ? `<a href="/posts/${older.slug}/">← ${esc(older.title)}</a>` : '<span></span>'}${newer ? `<a class="r" href="/posts/${newer.slug}/">${esc(newer.title)} →</a>` : ''}</nav></div></article>
+<div class="wrap">${ad('bas')}</div>
+${near.length ? `<section><div class="wrap"><div class="sec"><h2>À lire aussi</h2></div><div class="feed">${near.map(card).join('')}</div></div></section>` : ''}</main>`
   });
   fs.mkdirSync(path.join(OUT, 'posts', p.slug), { recursive: true });
   fs.writeFileSync(path.join(OUT, 'posts', p.slug, 'index.html'), html);
 });
 
-fs.writeFileSync(path.join(OUT, '404.html'), page({ title: `Page introuvable · ${SITE.name}`, desc: SITE.desc, body: `<header class="band slim"><div class="wrap top"><a class="logo" href="/">Medio<b>Blog</b></a></div></header><main class="band"><div class="wrap"><div class="empty">Cette page n'existe pas. <a href="/">Retour aux posts</a></div></div></main>` }));
+fs.writeFileSync(path.join(OUT, '404.html'), page({ title: `Page introuvable · ${SITE.name}`, desc: SITE.desc, body: `<main><div class="wrap"><div class="empty">Cette page n'existe pas. <a href="/">Retour aux posts</a></div></div></main>` }));
 
 const rssDate = s => parseDate(s).toUTCString();
 fs.writeFileSync(path.join(OUT, 'feed.xml'), `<?xml version="1.0" encoding="UTF-8"?>

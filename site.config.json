@@ -1,0 +1,8 @@
+{
+  "season": { "from": "12-01", "to": "01-06" },
+  "ads": {
+    "enabled": false,
+    "client": "",
+    "slots": { "accueil": "", "liste": "", "article": "", "bas": "" }
+  }
+}
