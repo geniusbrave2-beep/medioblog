@@ -2,6 +2,7 @@
 title: "Transferts gratuits jusqu'à 8 000 FCFA : à Noël, pense tes offres en petits montants"
 date: 2026-12-16
 author: Yves · MedioBlog
+cover: monnaie
 mood: Inspiré
 tags: [mobile-money, ia, business, togo, création]
 ---

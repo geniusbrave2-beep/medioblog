@@ -2,6 +2,7 @@
 title: "Mobile money à +53 %, IA à étiqueter : à 10 jours de Noël, on vend en toute transparence"
 date: 2026-12-15
 author: Yves · MedioBlog
+cover: ia
 mood: Pensif
 tags: [mobile-money, ia, facebook, togo, business]
 ---
