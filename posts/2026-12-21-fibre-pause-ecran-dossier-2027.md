@@ -4,6 +4,9 @@ date: 2026-12-21
 author: Yves · MedioBlog
 mood: Motivé
 tags: [togo, internet, business, ia, bien-être]
+photo: /photos/fibre-optique.jpg
+photo_alt: Câbles de fibre optique branchés sur un panneau
+photo_credit: Brett Sayles / Pexels
 ---
 Nouvelle semaine, la dernière avant Noël. Pendant que les commandes s'enchaînent, trois nouvelles nous rappellent que 2027 se prépare maintenant : Internet qui s'étend dans le pays, des réseaux sociaux qui commencent à freiner le temps d'écran, et un grand rendez-vous économique annoncé à Lomé pour les PME.
 

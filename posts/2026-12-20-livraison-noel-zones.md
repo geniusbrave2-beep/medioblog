@@ -4,6 +4,9 @@ date: 2026-12-20
 author: Yves · MedioBlog
 mood: Pensif
 tags: [livraison, ia, mobile-money, business, togo]
+photo: /photos/livreur-moto.jpg
+photo_alt: Livreur casqué sur sa moto, à Abuja au Nigeria
+photo_credit: Taiye Salawu / Pexels
 ---
 Plus que cinq jours avant Noël. Les commandes arrivent sur WhatsApp, les clients veulent tout « pour hier », et les motos de livraison sillonnent Lomé. Ce dimanche, on regarde ce qui se passe après la vente : comment le produit arrive chez le client, comment il est payé, et ce que l'IA peut faire pour t'aider à t'organiser.
 
