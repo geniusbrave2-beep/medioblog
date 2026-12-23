@@ -15,6 +15,13 @@ tags: [ia, business, création, afrique]   # 2 to 5 lowercase tags
 ---
 ```
 
+Optional front matter, all safe to leave out:
+- `cover: <scene>` forces the illustration. Scenes: `marche`, `internet`, `livraison`, `mode`, `adresse`, `message`, `monnaie`, `live`, `ia`, `confiance`, `competences`, `foire`, `carnet`. Without it, the site picks one from the title and tags, so put the main subject at the start of the title.
+- `image: https://...` with `image_alt:` and `image_credit:` shows a real photo instead. Only use a photo we have the right to publish, and always credit it.
+- `video: https://www.youtube.com/watch?v=...` with `video_title:` adds a YouTube video. Only use a video whose page you opened and that matches the post.
+
+In `## Ce qui se passe aujourd'hui`, start each item with `- **Short headline.**`: the video maker reads those lines.
+
 ## Body (French, warm, first person plural "on/nous" as MedioBlog, 350–650 words)
 1. Intro: 2–3 sentences on the day's theme.
 2. `## Ce qui se passe aujourd'hui`: 2–4 real, current items (AI tools, TikTok/Facebook/WhatsApp changes, economy in Togo and West Africa, holidays and events, creator/e-commerce news). Each with a source link `[source](https://...)`.

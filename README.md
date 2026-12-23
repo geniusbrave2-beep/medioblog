@@ -34,3 +34,10 @@ Hosted on Cloudflare Pages (https://medioblog.pages.dev):
 - Build command: `node build.js`
 - Build output directory: `dist`
 - Environment variable (optional): `SITE_URL` = the site's address, e.g. `https://medioblog.pages.dev` (used for RSS and canonical links)
+
+## Look, videos and ads
+
+- `src/scenes.js`: the illustrations. Every post gets one automatically (see `POSTING.md`).
+- `site.config.json`, `season`: the Christmas look switches on and off by itself between these dates (MM-DD).
+- `node tools/media.js <post-name>`: makes a short video of a post (needs Playwright and ffmpeg). Commit the files it writes in `src/assets/videos/`; the site picks them up. `noel` and `og` rebuild the Christmas video and the share images.
+- `site.config.json`, `ads`: ad spaces are built in but invisible. Add `?pub` to any address to see them. Once Google AdSense approves the site, fill in `client` (`ca-pub-...`) and the slot numbers, then set `enabled` to `true`.

@@ -2,6 +2,7 @@
 title: "79 % en ligne, WhatsApp change ses règles : à 8 jours de Noël, soigne ta vitrine"
 date: 2026-12-17
 author: Yves · MedioBlog
+cover: message
 mood: Pensif
 tags: [whatsapp, ia, togo, business, création]
 ---
