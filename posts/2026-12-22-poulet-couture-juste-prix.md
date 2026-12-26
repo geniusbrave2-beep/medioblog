@@ -4,6 +4,9 @@ date: 2026-12-22
 author: Yves · MedioBlog
 mood: Pensif
 tags: [prix, business, ia, togo, fêtes]
+photo: /photos/poulets-marche.jpg
+photo_alt: Poulets sur des caisses rouges dans un marché en plein air
+photo_credit: the northern lense / Pexels
 ---
 Ce mardi, à trois jours de Noël, tout le monde parle de la même chose : les prix. Ceux qui montent au marché, ceux que les clients négocient, et ceux qu'on n'ose pas toujours augmenter. Aujourd'hui, on regarde ce que les fêtes nous apprennent sur la valeur de notre travail.
 

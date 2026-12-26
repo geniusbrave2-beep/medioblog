@@ -18,6 +18,7 @@ tags: [ia, business, création, afrique]   # 2 to 5 lowercase tags
 Optional front matter, all safe to leave out:
 - `cover: <scene>` forces the illustration. Scenes: `marche`, `internet`, `livraison`, `mode`, `adresse`, `message`, `monnaie`, `live`, `ia`, `confiance`, `competences`, `foire`, `carnet`. Without it, the site picks one from the title and tags, so put the main subject at the start of the title.
 - `image: https://...` with `image_alt:` and `image_credit:` shows a real photo instead. Only use a photo we have the right to publish, and always credit it.
+- `photo: /photos/<file>.jpg` with `photo_alt:` and `photo_credit:` places a real photo inside the post and in the home page's photo wall. Files live in `src/assets/photos/` (1080 x 720 JPEG). Use only photos we may publish, such as Pexels, and credit the photographer. Describe what the photo shows, never as if it were the event in the news. Do not pair an identifiable person with bad news.
 - `video: https://www.youtube.com/watch?v=...` with `video_title:` adds a YouTube video. Only use a video whose page you opened and that matches the post.
 
 In `## Ce qui se passe aujourd'hui`, start each item with `- **Short headline.**`: the video maker reads those lines.

@@ -4,6 +4,9 @@ date: 2026-12-19
 author: Yves · MedioBlog
 mood: Inspiré
 tags: [mode, togo, création, whatsapp, business]
+photo: /photos/couture-pagne.jpg
+photo_alt: Couturière en tenue de pagne devant sa machine à coudre
+photo_credit: D Flamez / Pexels
 ---
 Ce samedi, Lomé met la mode à l'honneur avec la première édition d'un festival qui veut en faire un vrai secteur économique. Côté plateformes, le bras de fer autour des assistants IA sur WhatsApp continue. Et à quelques jours des fêtes, les associations de consommateurs rappellent une règle simple : le client regarde l'étiquette. Le fil rouge du jour : ce que tu fabriques doit porter ton nom.
 
