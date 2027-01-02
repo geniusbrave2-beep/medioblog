@@ -4,6 +4,9 @@ date: 2026-12-18
 author: Yves · MedioBlog
 mood: Inspiré
 tags: [togo, whatsapp, business, formation, livraison]
+photo: /photos/palmiers-lome.jpg
+photo_alt: Route bordée de palmiers près de la mer, à Lomé
+photo_credit: Kab Visuals / Pexels
 ---
 Ce vendredi, le Conseil des ministres d'hier nous donne deux bonnes nouvelles pour les petits business : on avance vers une vraie adresse pour chaque lieu au Togo, et vers des compétences reconnues officiellement. Côté WhatsApp, Meta continue d'ajuster ses outils pour les entreprises. À une semaine de Noël, on en tire une idée simple : sois facile à trouver, et facile à joindre.
 

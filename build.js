@@ -60,6 +60,7 @@ const posts = fs.readdirSync(path.join(__dirname, 'posts')).filter(f => /^\d{4}-
   return { slug, date, title: typo(meta.title || slug), author: meta.author || SITE.author, mood: meta.mood || '', tags, html: markdown(body), text,
     excerpt: text.length > 220 ? text.slice(0, 220).replace(/\s+\S*$/, '') + '…' : text, minutes: Math.max(1, Math.round(text.split(' ').length / 200)),
     cover: meta.cover || '', image: httpsUrl(meta.image), imageAlt: meta.image_alt || '', imageCredit: meta.image_credit || '',
+    photo: httpsUrl(meta.photo), photoAlt: typo(meta.photo_alt || ''), photoCredit: meta.photo_credit || '',
     youtube: youtubeId(meta.video), videoTitle: meta.video_title || '', clip: hasVideo(slug), draft: meta.draft === 'true' };
 }).filter(p => !p.draft).sort((a, b) => b.date.localeCompare(a.date) || b.slug.localeCompare(a.slug));
 // Une scène par post, en évitant de répéter celle des deux posts précédents.
@@ -133,6 +134,9 @@ const avent = () => {
   return `<section class="avent" id="avent"><div class="wrap"><div class="sec"><h2>Le calendrier de l'avent</h2><p>Chaque jour ouvre une case, chaque case ouvre un post.</p></div><div class="doors">${h}</div></div></section>`;
 };
 
+// Vraies photos, une par post au plus (front matter `photo:`).
+const shots = posts.filter(p => p.photo).slice(0, 5);
+const gallery = shots.length < 3 ? '' : `<section class="shots" id="photos"><div class="wrap"><div class="sec"><h2>En photos</h2><p>Photos d'illustration. Touche une image pour lire le post.</p></div><div class="wall">${shots.map(p => `<a href="/posts/${p.slug}/"><img src="${esc(p.photo)}" alt="${esc(p.photoAlt)}" loading="lazy" width="1080" height="720"><span>${esc(p.title.split(/\s:\s/)[0])}</span></a>`).join('')}</div></div></section>`;
 const [lead, ...others] = posts, side = others.slice(0, 3);
 const home = page({
   title: `${SITE.name} · le quotidien, une page à la fois`, desc: SITE.desc, canonical: '/',
@@ -144,6 +148,7 @@ const home = page({
 <div class="side">${side.map(p => `<a href="/posts/${p.slug}/"><span class="pic">${picture(p)}</span><span class="txt">${when(p)}<h3>${esc(p.title)}</h3></span></a>`).join('')}</div></div></div></section>` : ''}
 <div class="wrap">${ad('accueil')}</div>
 ${videos.length ? `<section class="videos" id="videos"><div class="wrap"><div class="sec"><h2>En vidéo</h2><p>L'essentiel d'un post en moins de vingt secondes.</p></div><div class="reel">${videos.map(videoCard).join('')}</div></div></section>` : ''}
+${gallery}
 ${avent()}
 <section id="posts"><div class="wrap"><div class="sec"><h2>Tous les posts</h2></div>
 <div class="tools"><input id="q" type="search" placeholder="Rechercher un post" aria-label="Rechercher un post">
@@ -159,6 +164,13 @@ fs.writeFileSync(path.join(OUT, 'index.html'), home);
 
 // Place la publicité de l'article avant la deuxième grande partie du texte.
 const withAd = html => { const i = html.indexOf('<h2>', html.indexOf('<h2>') + 4); return i > 0 ? html.slice(0, i) + ad('article') + html.slice(i) : html; };
+// La photo se place après la première liste de nouvelles, sinon en tête du texte.
+const withPhoto = p => {
+  if (!p.photo) return p.html;
+  const fig = `<figure class="photo"><img src="${esc(p.photo)}" alt="${esc(p.photoAlt)}" loading="lazy" width="1080" height="720"><figcaption>${p.photoAlt ? esc(p.photoAlt) + '. ' : ''}Photo d'illustration${p.photoCredit ? ` : ${esc(p.photoCredit)}` : ''}</figcaption></figure>`;
+  const i = p.html.indexOf('</ul>');
+  return i < 0 ? fig + p.html : p.html.slice(0, i + 5) + fig + p.html.slice(i + 5);
+};
 posts.forEach((p, i) => {
   const newer = posts[i - 1], older = posts[i + 1];
   const near = posts.filter(o => o !== p).map(o => [o.tags.filter(t => p.tags.includes(t)).length, o]).sort((a, b) => b[0] - a[0] || b[1].date.localeCompare(a[1].date)).slice(0, 3).map(x => x[1]);
@@ -167,7 +179,7 @@ posts.forEach((p, i) => {
     title: `${p.title} · ${SITE.name}`, desc: p.excerpt, canonical: `/posts/${p.slug}/`, image: /^https:/.test(p.image) ? p.image : p.scene, type: 'article',
     body: `<main><article class="full"><div class="intro"><a class="back" href="/#posts">← Tous les posts</a>${when(p)}<h1>${esc(p.title)}</h1><div class="byline">Par ${esc(p.author)}${p.mood ? ` · Humeur : ${esc(p.mood.toLowerCase())}` : ''}</div></div>
 <figure class="cover">${picture(p, true)}${p.image && p.imageCredit ? `<figcaption>Photo : ${esc(p.imageCredit)}</figcaption>` : ''}</figure>
-<div class="body">${v ? videoCard(v).replace('class="vid"', 'class="vid inline"') : ''}${withAd(p.html)}</div>
+<div class="body">${v ? videoCard(v).replace('class="vid"', 'class="vid inline"') : ''}${withAd(withPhoto(p))}</div>
 <div class="end"><div class="meta">${p.tags.map(t => `<span class="tag">${esc(tagName(t))}</span>`).join('')}</div>
 <p class="rights">© ${p.date.slice(0, 4)} MedioBlog. Tous droits réservés. Reproduction interdite sans autorisation.</p>
 <nav class="nav2" aria-label="Posts voisins">${older ? `<a href="/posts/${older.slug}/">← ${esc(older.title)}</a>` : '<span></span>'}${newer ? `<a class="r" href="/posts/${newer.slug}/">${esc(newer.title)} →</a>` : ''}</nav></div></article>

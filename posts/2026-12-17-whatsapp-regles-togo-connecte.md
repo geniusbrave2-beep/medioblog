@@ -5,6 +5,9 @@ author: Yves · MedioBlog
 cover: message
 mood: Pensif
 tags: [whatsapp, ia, togo, business, création]
+photo: /photos/telephone.jpg
+photo_alt: Femme en veste qui consulte son téléphone
+photo_credit: Ono Kosuki / Pexels
 ---
 Ce jeudi, on fait le point sur deux nouvelles qui disent la même chose : nos clients sont de plus en plus en ligne, et les plateformes fixent elles-mêmes les règles du jeu. À huit jours de Noël, c'est le bon moment pour ranger sa vitrine sur les outils qu'on maîtrise.
 

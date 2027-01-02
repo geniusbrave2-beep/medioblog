@@ -5,6 +5,9 @@ author: Yves · MedioBlog
 cover: monnaie
 mood: Inspiré
 tags: [mobile-money, ia, business, togo, création]
+photo: /photos/etal-fruits.jpg
+photo_alt: Vendeuse souriante à son étal de fruits et légumes
+photo_credit: Chukwuka Prosper / Pexels
 ---
 Ce mercredi, on regarde de près une règle qui change discrètement nos habitudes de paiement : depuis début novembre, envoyer de petites sommes par mobile money ne coûte plus rien. À neuf jours de Noël, c'est une vraie piste pour vendre plus facilement, surtout pour les petits paniers.
 
